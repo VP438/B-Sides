@@ -45,8 +45,9 @@ export function StoryPlayer({ cards, renderCard, onExit }: Props) {
             transition={{ duration: 0.25, ease: 'easeOut' }}
             data-testid="story-card"
           >
+            {/* The text alternative is announced on every card change; the card stays browsable for its buttons. */}
             <p className="sr-only" aria-live="polite">{card.alt}</p>
-            <div aria-hidden="true" className={styles.visual}>{renderCard(card)}</div>
+            <div className={styles.visual}>{renderCard(card)}</div>
           </motion.div>
         </AnimatePresence>
         <TapZones onBack={back} onNext={next} isFirst={index === 0} isLast={index === cards.length - 1} />

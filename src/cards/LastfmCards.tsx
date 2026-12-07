@@ -4,6 +4,7 @@ import type {
   Comeback, GotAway, LastfmLostFound, LastfmShare, LastfmWentThrough, ListeningEra, TimeCapsule,
 } from '../insights/lastfm'
 import { copySongLinks } from '../share/links'
+import { ShareButton } from '../share/ShareButton'
 import { FitHeadline } from './FitHeadline'
 import styles from './Cards.module.css'
 
@@ -136,6 +137,12 @@ function ShareCard({ d, onDigAgain }: { d: LastfmShare; onDigAgain?: () => void 
         <div className={styles.cassetteRow}><span className="label">Songs rescued</span><strong>{d.rescued}</strong></div>
       </div>
       <div className={styles.actions}>
+        <ShareButton rows={[
+          ...(d.gotAway ? [{ label: 'The one that got away', value: d.gotAway }] : []),
+          ...(d.comeback ? [{ label: 'The comeback', value: d.comeback }] : []),
+          ...(d.eras ? [{ label: 'Eras found', value: String(d.eras) }] : []),
+          { label: 'Songs rescued', value: String(d.rescued) },
+        ]} />
         {onDigAgain && <button type="button" className="btn btn--secondary" onClick={onDigAgain}>Dig again</button>}
       </div>
     </>

@@ -5,6 +5,7 @@ import type {
   ChartsShareData, ChristmasData, ErasData, LostFoundData, SummerData, WentThroughData,
 } from '../insights/charts'
 import { copySongLinks } from '../share/links'
+import { ShareButton } from '../share/ShareButton'
 import { FitHeadline } from './FitHeadline'
 import styles from './Cards.module.css'
 
@@ -115,6 +116,12 @@ function ChartsShareCard({ d, onLastfm }: { d: ChartsShareData; onLastfm?: () =>
         <div className={styles.cassetteRow}><span className="label">Songs rescued</span><strong>{d.rescued}</strong></div>
       </div>
       <div className={styles.actions}>
+        <ShareButton rows={[
+          ...(d.summer ? [{ label: 'At 13', value: d.summer.title }] : []),
+          ...(d.christmas ? [{ label: 'Christmas at 15', value: d.christmas.title }] : []),
+          ...(d.era ? [{ label: 'My era', value: d.era }] : []),
+          { label: 'Songs rescued', value: String(d.rescued) },
+        ]} />
         {onLastfm && (
           <button type="button" className="btn btn--secondary" onClick={onLastfm}>Get my real B-Sides with Last.fm</button>
         )}
