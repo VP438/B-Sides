@@ -12,7 +12,7 @@ import type { ChartFile, ChartRun } from '../src/data/charts'
 import type { Country } from '../src/story/types'
 import { SOURCES, FIRST_YEAR, LAST_YEAR, PAGE_URL } from './chartSources'
 import { mergeRuns, parseChartPage } from './parseChart'
-import * as cheerio from 'cheerio'
+import { wikitextToHtml } from './wikitext'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const cacheDir = join(root, 'scripts/.cache')
@@ -30,46 +30,36 @@ function cached(title: string): string | null | undefined {
   return html === '' ? null : html
 }
 
-async function callApi(params: Record<string, string>): Promise<{ parse?: { text: string }; error?: { code: string; info: string } }> {
+/**
+ * Fetches a page's raw wikitext (served from Wikipedia's cache, so far cheaper than rendering it),
+ * following redirects, and converts its tables to HTML. Returns null for a missing page.
+ */
+async function fetchRaw(title: string, hops = 0): Promise<string | null> {
+  const url = `https://en.wikipedia.org/w/index.php?action=raw&title=${encodeURIComponent(title.replace(/ /g, '_'))}`
   for (let attempt = 0; attempt < 30; attempt++) {
-    const res = await fetch('https://en.wikipedia.org/w/api.php', {
-      method: 'POST',
-      headers: { 'User-Agent': UA, 'Api-User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams({ format: 'json', formatversion: '2', ...params }),
-    })
+    const res = await fetch(url, { headers: { 'User-Agent': UA } })
     if (res.status === 429 || res.status >= 500) {
       const wait = Math.min(180_000, 10_000 * 2 ** attempt)
-      console.warn(`  ${res.status}, waiting ${wait / 1000}s`)
+      console.warn(`  ${res.status} for ${title}, waiting ${wait / 1000}s`)
       await sleep(wait)
       continue
     }
-    const body = await res.json()
-    await sleep(3000)
-    return body
+    await sleep(700)
+    if (res.status === 404) return null
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${title}`)
+    const text = await res.text()
+    const redirect = /^#REDIRECT\s*\[\[([^\]#|]+)/i.exec(text)
+    if (redirect) return hops < 3 ? fetchRaw(redirect[1].trim(), hops + 1) : null
+    return wikitextToHtml(text)
   }
-  throw new Error('Gave up after repeated rate limits')
+  throw new Error(`Gave up on ${title} after repeated rate limits`)
 }
 
-/**
- * Renders several pages in one request by transcluding them into a scratch page, so a full country
- * needs about a dozen requests instead of 50+. Each page is wrapped in a marked div to split them again.
- */
 async function fetchPages(titles: string[]): Promise<void> {
   const todo = titles.filter((t) => cached(t) === undefined)
-  const BATCH = 4
-  for (let i = 0; i < todo.length; i += BATCH) {
-    const batch = todo.slice(i, i + BATCH)
-    console.log(`  fetching ${batch.length} pages (${i + batch.length}/${todo.length})`)
-    const text = batch.map((t, j) => `<div class="bsides-page" data-i="${j}">\n{{:${t}}}\n</div>`).join('\n')
-    const body = await callApi({ action: 'parse', contentmodel: 'wikitext', prop: 'text', disablelimitreport: '1', text })
-    if (!body.parse) throw new Error(`Unexpected response: ${JSON.stringify(body).slice(0, 200)}`)
-    const $ = cheerio.load(body.parse.text)
-    batch.forEach((title, j) => {
-      const div = $(`div.bsides-page[data-i="${j}"]`)
-      // A missing page renders as a single red link to it.
-      const missing = div.find('table').length === 0 && div.find('a.new').length > 0
-      writeFileSync(cacheFile(title), missing ? '' : (div.html() ?? ''))
-    })
+  for (const [i, title] of todo.entries()) {
+    if (i % 10 === 0) console.log(`  fetching ${i + 1}–${Math.min(i + 10, todo.length)} of ${todo.length}`)
+    writeFileSync(cacheFile(title), (await fetchRaw(title)) ?? '')
   }
 }
 
@@ -103,6 +93,24 @@ function clipRuns(runs: ChartRun[], from: string, to: string): ChartRun[] {
   })
 }
 
+/**
+ * A single missing week between two runs is almost always a week with no new chart (holidays, a skipped
+ * issue), when the previous number 1 held its place: extend the earlier run over it.
+ */
+function fillSingleWeekGaps(runs: ChartRun[]): { runs: ChartRun[]; filled: string[] } {
+  const WEEK = 7 * 86_400_000
+  const filled: string[] = []
+  const out = runs.map((r) => ({ ...r }))
+  for (let i = 0; i + 1 < out.length; i++) {
+    const end = Date.parse(`${out[i].weekStart}T00:00:00Z`) + out[i].weeksAtNumber1 * WEEK
+    if (Date.parse(`${out[i + 1].weekStart}T00:00:00Z`) - end === WEEK) {
+      filled.push(new Date(end).toISOString().slice(0, 10))
+      out[i].weeksAtNumber1++
+    }
+  }
+  return { runs: mergeRuns([out]), filled }
+}
+
 async function build(country: Country) {
   console.log(`${country}:`)
   const lists: ChartRun[][] = []
@@ -126,7 +134,9 @@ async function build(country: Country) {
     }
     if (!found) missing.push(src.year ? String(src.year) : src.titles[0])
   }
-  const runs = clipRuns(applyCorrections(country, mergeRuns(lists)), `${FIRST_YEAR}-01-01`, `${LAST_YEAR}-12-31`)
+  const gapFill = fillSingleWeekGaps(mergeRuns(lists))
+  const runs = clipRuns(applyCorrections(country, gapFill.runs), `${FIRST_YEAR}-01-01`, `${LAST_YEAR}-12-31`)
+  if (gapFill.filled.length) console.log(`  held over a single missing week: ${gapFill.filled.join(', ')}`)
   const file: ChartFile = {
     country,
     source: `Wikipedia: ${used.length} pages, e.g. ${PAGE_URL(used[0] ?? '')}`,

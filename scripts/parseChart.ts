@@ -30,7 +30,8 @@ export function cleanArtist(s: string): string {
   return s.replace(/\[[^\]]*\]/g, '').replace(/[†‡*]/g, '').replace(/\s+/g, ' ').trim()
 }
 
-type Grid = { header: string[]; rows: { cells: string[]; isHeaderRow: boolean; rowText: string }[] }
+/** `spanned[c]` is true when cell c covers more than one row (rowspan, or carried down from one above). */
+type Grid = { header: string[]; rows: { cells: string[]; spanned: boolean[]; isHeaderRow: boolean; rowText: string }[] }
 
 /** Expands rowspans/colspans so every row has a value for every column. */
 function tableToGrid($: cheerio.CheerioAPI, table: Parameters<cheerio.CheerioAPI>[0]): Grid {
@@ -39,12 +40,14 @@ function tableToGrid($: cheerio.CheerioAPI, table: Parameters<cheerio.CheerioAPI
   let header: string[] = []
   $(table).find('> tbody > tr, > tr, > thead > tr').each((_, tr) => {
     const cells: string[] = []
+    const spanned: boolean[] = []
+    let pendingFills = 0
     const kids = $(tr).children('td, th').toArray()
     const allTh = kids.length > 0 && kids.every((k) => k.tagName === 'th')
     let col = 0
     const takePending = () => {
       let p
-      while ((p = pending.find((x) => x.col === col && x.left > 0))) { cells[col] = p.text; p.left--; col++ }
+      while ((p = pending.find((x) => x.col === col && x.left > 0))) { cells[col] = p.text; spanned[col] = true; pendingFills++; p.left--; col++ }
     }
     for (const k of kids) {
       takePending()
@@ -55,14 +58,18 @@ function tableToGrid($: cheerio.CheerioAPI, table: Parameters<cheerio.CheerioAPI
       const cs = Number($k.attr('colspan') ?? 1)
       for (let c = 0; c < cs; c++) {
         cells[col] = text
+        spanned[col] = rs > 1
         if (rs > 1) pending.push({ col, left: rs - 1, text })
         col++
       }
     }
     takePending()
     for (let i = pending.length - 1; i >= 0; i--) if (pending[i].left <= 0) pending.splice(i, 1)
-    if (!header.length && allTh) header = cells.map((c) => c.toLowerCase())
-    else out.push({ cells, isHeaderRow: allTh, rowText: $(tr).text().replace(/\s+/g, ' ').trim() })
+    // A row of <th> is a header only if nothing was carried down into it: a dated row header with the song
+    // cells spanned from above is a data row.
+    const carried = pendingFills
+    if (!header.length && allTh && carried === 0) header = cells.map((c) => c.toLowerCase())
+    else out.push({ cells, spanned, isHeaderRow: allTh && carried === 0, rowText: $(tr).text().replace(/\s+/g, ' ').trim() })
   })
   return { header, rows: out }
 }
@@ -83,14 +90,16 @@ export function parseChartPage(html: string, pageYear?: number): ChartRun[] {
   const entries: Week[] = []
   $('table.wikitable').each((_, table) => {
     const { header, rows } = tableToGrid($, table)
-    const dateCol = findCol(header, /week ending|issue date|chart date|^date|week of|week commencing|^week$|fortnight ending/)
+    const dateCol = findCol(header, /week ending|issue date|chart date|^date|week of|week commencing|week beginning|^week$|fortnight ending/)
     // Some years (Ireland 1980) ran a fortnightly chart: each row then covers two weeks.
     const rowWeeks = /fortnight/.test(header[dateCol] ?? '') ? 2 : 1
     const titleCol = findCol(header, /^single|^song|title/)
     const artistCol = findCol(header, /artist/)
     const weeksCol = findCol(header, /weeks/)
     if (dateCol < 0 || titleCol < 0 || artistCol < 0) return
-    let year = pageYear
+    // A year heading just before the table (decade pages) sets the year for dates that leave it out.
+    const heading = /^(19|20)\d\d$/.exec($(table).prevAll('h2').first().text().trim())
+    let year = heading ? Number(heading[0]) : pageYear
     for (const r of rows) {
       if (r.isHeaderRow) {
         const y = /^(19|20)\d\d$/.exec(r.rowText)
@@ -101,7 +110,8 @@ export function parseChartPage(html: string, pageYear?: number): ChartRun[] {
       const title = cleanTitle(r.cells[titleCol] ?? '')
       const artist = cleanArtist(r.cells[artistCol] ?? '')
       if (t === undefined || !title || !artist) continue
-      const weeks = weeksCol >= 0 ? parseInt(r.cells[weeksCol] ?? '', 10) : rowWeeks
+      // A weeks cell spanning several dated rows means one row per week, so each row is a single week.
+      const weeks = weeksCol >= 0 && !r.spanned[weeksCol] ? parseInt(r.cells[weeksCol] ?? '', 10) : rowWeeks
       // A fortnight-ending date marks the end of two weeks: start one week earlier.
       const start = rowWeeks === 2 && weeksCol < 0 ? t - 7 * DAY : t
       entries.push({ weekStart: weekStartOf(start), title, artist, weeks: Number.isFinite(weeks) && weeks > 0 ? weeks : 1 })

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "build:charts": "tsx scripts/build-charts.ts"
+    "build:charts": "tsx scripts/build-charts.ts",
+    "charts:coverage": "tsx scripts/coverage.ts"
   },
   "dependencies": {
     "framer-motion": "^15.0.1",

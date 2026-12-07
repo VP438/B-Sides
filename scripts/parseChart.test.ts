@@ -43,6 +43,13 @@ describe('parseChartPage', () => {
     expect(parseChartPage(html)).toEqual([{ weekStart: '2007-05-20', weeksAtNumber1: 10, title: 'Umbrella', artist: 'Rihanna featuring Jay-Z' }])
   })
 
+  it('reads rows whose only own cell is a dated row header (Australia 2018)', () => {
+    const html = `<table class="wikitable"><tr><th>Issue date</th><th>Song</th><th>Artist(s)</th></tr>
+      <tr><th>1 January</th><td rowspan="2">"Perfect"</td><td rowspan="2">Ed Sheeran</td></tr>
+      <tr><th>8 January</th></tr></table>`
+    expect(parseChartPage(html, 2018)).toEqual([{ weekStart: '2017-12-31', weeksAtNumber1: 2, title: 'Perfect', artist: 'Ed Sheeran' }])
+  })
+
   it('reads a weekly table with rowspans (US style)', () => {
     const html = `<table class="wikitable"><tr><th>No.</th><th>Issue date</th><th>Song</th><th>Artist(s)</th></tr>
       <tr><td rowspan="2">1</td><td>January 6</td><td rowspan="2">"Irreplaceable"</td><td rowspan="2">Beyoncé</td></tr>

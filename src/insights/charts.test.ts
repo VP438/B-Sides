@@ -78,6 +78,17 @@ describe('moved to Australia at 16', () => {
   })
 })
 
+describe('credit changes', () => {
+  it('counts a song as one when its featured artist is added mid-run', () => {
+    const us: ChartsInput = { birthYear: 2006, country: 'US' }
+    const data = { US: [
+      { weekStart: '2019-04-07', weeksAtNumber1: 1, title: 'Old Town Road', artist: 'Lil Nas X' },
+      { weekStart: '2019-04-14', weeksAtNumber1: 18, title: 'Old Town Road', artist: 'Lil Nas X featuring Billy Ray Cyrus' },
+    ] }
+    expect(summerAt13(livedWeeks(data, us), us)?.song).toMatchObject({ title: 'Old Town Road', weeks: 19 })
+  })
+})
+
 describe('outside the UK and Ireland', () => {
   it('labels the Christmas week as number 1 at Christmas, not a Christmas number 1', () => {
     const us: ChartsInput = { birthYear: 1994, country: 'US' }

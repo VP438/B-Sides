@@ -1,6 +1,7 @@
 import type { Card, Country } from '../story/types'
 import type { ChartData } from '../data/charts'
 import { eraName } from './eraNames'
+import { COUNTRY_NAMES } from '../data/charts'
 
 export type ChartsInput = {
   birthYear: number
@@ -28,7 +29,9 @@ type Week = { date: string; title: string; artist: string; country: Country }
 const DAY = 86_400_000
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10)
 const toTime = (d: string) => Date.parse(`${d}T00:00:00Z`)
-const songKey = (w: { title: string; artist: string }) => `${w.title.toLowerCase()}\u0000${w.artist.toLowerCase()}`
+/** Lead artist only, so a credit change ("Lil Nas X" → "Lil Nas X featuring Billy Ray Cyrus") stays one song. */
+const leadArtist = (a: string) => a.toLowerCase().split(/\s+(?:featuring|feat\.?|ft\.?|with|and|&|vs\.?)\s+|,\s*/)[0].trim()
+const songKey = (w: { title: string; artist: string }) => `${w.title.toLowerCase()}\u0000${leadArtist(w.artist)}`
 
 /** Which country's chart applies in a given year. */
 export function countryForYear(input: ChartsInput, year: number): Country {
@@ -133,8 +136,8 @@ export function lostAndFound(weeks: Week[], input: ChartsInput): LostFoundData |
 
 const alt = {
   wentThrough: (d: WentThroughData) =>
-    `We went through ${d.weeks} weeks of charts, from age ${d.fromAge} to ${d.toAge}` +
-    (d.moved ? `, switching to the ${d.moved.country} chart in ${d.moved.year}.` : '.'),
+    `We went through ${d.weeks} weeks of ${COUNTRY_NAMES[d.country]} charts, from age ${d.fromAge} to ${d.toAge}` +
+    (d.moved ? `, switching to the ${COUNTRY_NAMES[d.moved.country]} chart in ${d.moved.year}.` : '.'),
   summer: (d: SummerData) => `The summer you were 13, in ${d.year}: ${d.song.title} by ${d.song.artist}, ${d.song.weeks} weeks at number 1.`,
   christmas: (d: ChristmasData) =>
     `${d.trueChristmasNumber1 ? 'The Christmas number 1' : 'Number 1 at Christmas'} when you were 15, in ${d.year}: ${d.song.title} by ${d.song.artist}.`,
