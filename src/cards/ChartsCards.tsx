@@ -104,7 +104,7 @@ function LostFoundCard({ d }: { d: LostFoundData }) {
   )
 }
 
-function ChartsShareCard({ d, onLastfm }: { d: ChartsShareData; onLastfm?: () => void }) {
+function ChartsShareCard({ d, onLastfm, onDigAgain }: { d: ChartsShareData; onLastfm?: () => void; onDigAgain?: () => void }) {
   return (
     <>
       <span className="label">Side B</span>
@@ -124,8 +124,10 @@ function ChartsShareCard({ d, onLastfm }: { d: ChartsShareData; onLastfm?: () =>
           ...(d.era ? [{ label: 'My era', value: d.era }] : []),
           { label: 'Songs rescued', value: String(d.rescued) },
         ]} />
-        {onLastfm && (
+        {onLastfm ? (
           <button type="button" className="btn btn--secondary" onClick={onLastfm}>Get my real B-Sides with Last.fm</button>
+        ) : onDigAgain && (
+          <button type="button" className="btn btn--secondary" onClick={onDigAgain}>Dig again</button>
         )}
       </div>
     </>
@@ -133,14 +135,14 @@ function ChartsShareCard({ d, onLastfm }: { d: ChartsShareData; onLastfm?: () =>
 }
 
 /** Renders any charts-path card by id. */
-export function renderChartsCard(card: Card, opts: { onLastfm?: () => void } = {}) {
+export function renderChartsCard(card: Card, opts: { onLastfm?: () => void; onDigAgain?: () => void } = {}) {
   switch (card.id) {
     case 'went-through': return <WentThroughCard d={card.data as WentThroughData} />
     case 'summer-13': return <SummerCard d={card.data as SummerData} />
     case 'christmas-15': return <ChristmasCard d={card.data as ChristmasData} />
     case 'eras': return <ErasCard d={card.data as ErasData} />
     case 'lost-found': return <LostFoundCard d={card.data as LostFoundData} />
-    case 'share': return <ChartsShareCard d={card.data as ChartsShareData} onLastfm={opts.onLastfm} />
+    case 'share': return <ChartsShareCard d={card.data as ChartsShareData} onLastfm={opts.onLastfm} onDigAgain={opts.onDigAgain} />
     default: return null
   }
 }

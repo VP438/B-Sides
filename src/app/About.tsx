@@ -1,4 +1,5 @@
 import { PAGE_LINKS } from '../data/credits'
+import { LASTFM_ENABLED } from '../features'
 import styles from './Screens.module.css'
 
 export function About({ onBack }: { onBack: () => void }) {
@@ -23,14 +24,21 @@ export function About({ onBack }: { onBack: () => void }) {
             ))}
           </ul>
         </section>
-        <section className={styles.field}>
-          <h2 className="label">Last.fm</h2>
-          <p className={styles.note}>
-            Personal history comes from your public scrobbles through the{' '}
-            <a href="https://www.last.fm/api" target="_blank" rel="noreferrer">Last.fm API</a>. B-Sides isn't
-            affiliated with Last.fm or Spotify; song links open a Spotify search.
-          </p>
-        </section>
+        {LASTFM_ENABLED ? (
+          <section className={styles.field}>
+            <h2 className="label">Last.fm</h2>
+            <p className={styles.note}>
+              Personal history comes from your public scrobbles through the{' '}
+              <a href="https://www.last.fm/api" target="_blank" rel="noreferrer">Last.fm API</a>. B-Sides isn't
+              affiliated with Last.fm or Spotify; song links open a Spotify search.
+            </p>
+          </section>
+        ) : (
+          <section className={styles.field}>
+            <h2 className="label">Song links</h2>
+            <p className={styles.note}>B-Sides isn't affiliated with Spotify; song links open a Spotify search.</p>
+          </section>
+        )}
         <section className={styles.field}>
           <h2 className="label">Privacy</h2>
           <p className={styles.note}>

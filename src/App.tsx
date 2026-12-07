@@ -3,6 +3,7 @@ import { Home } from './app/Home'
 import { ChartsForm } from './app/ChartsForm'
 import { LastfmForm } from './app/LastfmForm'
 import { track } from './analytics'
+import { LASTFM_ENABLED } from './features'
 import { chartsCards, type ChartsInput } from './insights/charts'
 import { lastfmCards, timeCapsule, type TimeCapsule } from './insights/lastfm'
 import { loadCountry, type ChartData } from './data/charts'
@@ -74,7 +75,7 @@ export default function App() {
       await Promise.all(countries.map(async (c) => { data[c] = await loadCountry(c) }))
       const cards = chartsCards(data, input)
       const renderChartsCard = await chartsRenderer()
-      setRender({ fn: (c) => renderChartsCard(c, { onLastfm: goLastfm }) })
+      setRender({ fn: (c) => renderChartsCard(c, LASTFM_ENABLED ? { onLastfm: goLastfm } : { onDigAgain: goChartsForm }) })
       if (!cards.length) setError("We couldn't find enough chart data for those years. Try another year or country.")
       else setScreen({ name: 'charts-story', cards })
     } catch {
@@ -113,7 +114,7 @@ export default function App() {
   function view() {
   switch (screen.name) {
     case 'home':
-      return <Home onCharts={goChartsForm} onLastfm={goLastfm} onAbout={goAbout} />
+      return <Home onCharts={goChartsForm} onLastfm={LASTFM_ENABLED ? goLastfm : undefined} onAbout={goAbout} />
     case 'about':
       return <About onBack={goHome} />
     case 'charts-form':

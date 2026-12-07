@@ -1,7 +1,7 @@
 import { FitHeadline } from '../cards/FitHeadline'
 import styles from './Screens.module.css'
 
-export function Home({ onCharts, onLastfm, onAbout }: { onCharts: () => void; onLastfm: () => void; onAbout: () => void }) {
+export function Home({ onCharts, onLastfm, onAbout }: { onCharts: () => void; onLastfm?: () => void; onAbout: () => void }) {
   return (
     <div className={styles.homeWrap}>
       <main className={`${styles.screen} ${styles.home}`}>
@@ -12,7 +12,7 @@ export function Home({ onCharts, onLastfm, onAbout }: { onCharts: () => void; on
         </div>
         <div className={styles.buttons}>
           <button type="button" className="btn" onClick={onCharts}>Dig through the charts</button>
-          <button type="button" className="btn btn--secondary" onClick={onLastfm}>I use Last.fm</button>
+          {onLastfm && <button type="button" className="btn btn--secondary" onClick={onLastfm}>I use Last.fm</button>}
         </div>
         <p className={styles.footer}>
           No login. No downloads. ·{' '}
