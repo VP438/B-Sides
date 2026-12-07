@@ -32,7 +32,7 @@ export function StoryPlayer({ cards, renderCard, onExit }: Props) {
   return (
     <div className={styles.stage} style={{ background: colors.bg }}>
       <section className={styles.card} aria-roledescription="story" aria-label="B-Sides story"
-        style={{ background: colors.bg, color: colors.fg }}>
+        style={{ background: colors.bg, color: colors.fg, ['--accent' as string]: colors.accent }}>
         <ProgressBar count={cards.length} index={index} />
         <AnimatePresence mode="popLayout" initial={false} custom={direction}>
           <motion.div

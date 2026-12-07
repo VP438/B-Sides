@@ -1,14 +1,19 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { StoryPlayer } from './StoryPlayer'
-import { placeholderCards } from '../cards/placeholders'
-import { PlaceholderCard, type PlaceholderData } from '../cards/PlaceholderCard'
+import type { Card } from './types'
+
+const placeholderCards: Card[] = [
+  { id: 'p1', theme: 'tangerine', alt: 'We went through. 780 weeks.', data: 'one' },
+  { id: 'p2', theme: 'lilac', alt: 'Summer at 13.', data: 'two' },
+  { id: 'p3', theme: 'cobalt', alt: 'Christmas at 15.', data: 'three' },
+]
 
 const renderPlayer = (onExit = vi.fn()) => {
   render(
     <StoryPlayer
       cards={placeholderCards}
-      renderCard={(c) => <PlaceholderCard data={c.data as PlaceholderData} />}
+      renderCard={(c) => <p>{c.data as string}</p>}
       onExit={onExit}
     />,
   )

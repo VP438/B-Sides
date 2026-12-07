@@ -1,31 +1,58 @@
-import { useState } from 'react'
-import { Logo } from './app/Logo'
+import { useCallback, useState } from 'react'
+import { Home } from './app/Home'
+import { ChartsForm } from './app/ChartsForm'
+import { LastfmSoon } from './app/LastfmSoon'
 import { StoryPlayer } from './story/StoryPlayer'
-import { PlaceholderCard, type PlaceholderData } from './cards/PlaceholderCard'
-import { placeholderCards } from './cards/placeholders'
+import { renderChartsCard } from './cards/ChartsCards'
+import { chartsCards, type ChartsInput } from './insights/charts'
+import { loadCountry, type ChartData } from './data/charts'
+import type { Card } from './story/types'
 
-type Screen = 'home' | 'story'
+type Screen =
+  | { name: 'home' }
+  | { name: 'charts-form' }
+  | { name: 'lastfm' }
+  | { name: 'charts-story'; cards: Card[] }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('home')
+  const [screen, setScreen] = useState<Screen>({ name: 'home' })
+  const [chartsInput, setChartsInput] = useState<ChartsInput>()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string>()
 
-  if (screen === 'story') {
-    return (
-      <StoryPlayer
-        cards={placeholderCards}
-        renderCard={(c) => <PlaceholderCard data={c.data as PlaceholderData} />}
-        onExit={() => setScreen('home')}
-      />
-    )
+  const goHome = useCallback(() => setScreen({ name: 'home' }), [])
+  const goChartsForm = useCallback(() => setScreen({ name: 'charts-form' }), [])
+  const goLastfm = useCallback(() => setScreen({ name: 'lastfm' }), [])
+
+  const digCharts = async (input: ChartsInput) => {
+    setChartsInput(input)
+    setBusy(true)
+    setError(undefined)
+    try {
+      const countries = [input.country, ...(input.moved ? [input.moved.country] : [])]
+      const data: ChartData = {}
+      await Promise.all(countries.map(async (c) => { data[c] = await loadCountry(c) }))
+      const cards = chartsCards(data, input)
+      if (!cards.length) setError("We couldn't find enough chart data for those years. Try another year or country.")
+      else setScreen({ name: 'charts-story', cards })
+    } catch {
+      setError("We couldn't load the charts just now. Check your connection and try again.")
+    } finally {
+      setBusy(false)
+    }
   }
 
-  return (
-    <main style={{ minHeight: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 40 }}>
-      <Logo />
-      <button type="button" className="btn" style={{ background: 'var(--tangerine)', borderColor: 'var(--tangerine)', color: 'var(--ink)' }}
-        onClick={() => setScreen('story')}>
-        Preview story
-      </button>
-    </main>
-  )
+  switch (screen.name) {
+    case 'home':
+      return <Home onCharts={goChartsForm} onLastfm={goLastfm} />
+    case 'charts-form':
+      return <ChartsForm initial={chartsInput} busy={busy} error={error} onBack={goHome} onSubmit={digCharts} />
+    case 'lastfm':
+      return <LastfmSoon onBack={goHome} onCharts={goChartsForm} />
+    case 'charts-story':
+      return (
+        <StoryPlayer cards={screen.cards} onExit={goChartsForm}
+          renderCard={(c) => renderChartsCard(c, { onLastfm: goLastfm })} />
+      )
+  }
 }

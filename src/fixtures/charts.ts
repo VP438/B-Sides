@@ -6,9 +6,9 @@ import type { ChartData } from '../data/charts'
  */
 export const chartsFixture: ChartData = {
   UK: [
-    { weekStart: '2007-05-20', weeksAtNumber1: 1, title: 'Fixture May Song', artist: 'Fixture Act' },
-    { weekStart: '2007-05-27', weeksAtNumber1: 10, title: 'Umbrella', artist: 'Rihanna featuring Jay-Z' },
-    { weekStart: '2007-08-05', weeksAtNumber1: 2, title: 'Fixture August Song', artist: 'Fixture Act' },
+    { weekStart: '2007-05-13', weeksAtNumber1: 1, title: 'Fixture May Song', artist: 'Fixture Act' },
+    { weekStart: '2007-05-20', weeksAtNumber1: 10, title: 'Umbrella', artist: 'Rihanna featuring Jay-Z' },
+    { weekStart: '2007-07-29', weeksAtNumber1: 2, title: 'Fixture August Song', artist: 'Fixture Act' },
     { weekStart: '2008-03-02', weeksAtNumber1: 4, title: 'Fixture 2008 Song', artist: 'Fixture Band' },
     { weekStart: '2009-12-13', weeksAtNumber1: 1, title: 'Fixture X Factor Song', artist: 'Fixture Winner' },
     { weekStart: '2009-12-20', weeksAtNumber1: 1, title: 'Killing in the Name', artist: 'Rage Against the Machine' },
