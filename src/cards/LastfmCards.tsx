@@ -6,6 +6,8 @@ import type {
 import { copySongLinks } from '../share/links'
 import { ShareButton } from '../share/ShareButton'
 import { FitHeadline } from './FitHeadline'
+import { CountUp } from './CountUp'
+import { EraBands } from './EraBands'
 import styles from './Cards.module.css'
 
 const fmt = (n: number) => n.toLocaleString('en-GB')
@@ -22,7 +24,7 @@ function WentThroughCard({ d }: { d: LastfmWentThrough }) {
     <>
       <span className="label">We went through</span>
       <div className={styles.fill}>
-        <div className={styles.stat}>{d.years}</div>
+        <CountUp className={styles.stat} to={d.years} />
         <FitHeadline text={`${d.years === 1 ? 'year' : 'years'} of scrobbles`} max={64} />
         <p className={styles.bodyLarge}>
           {plural(d.plays, 'play')}. {plural(d.artists, 'artist')}.<br />
@@ -67,15 +69,15 @@ function ErasCard({ d }: { d: { eras: ListeningEra[] } }) {
     <>
       <span className="label">Your eras</span>
       <div className={styles.fill}>
-        <div className={styles.eras}>
+        <EraBands>
           {d.eras.map((e) => (
-            <div key={e.from} className={styles.era}>
+            <div key={e.from}>
               <div className={styles.eraName}>{e.name}</div>
               <div className={styles.eraMeta}>{monthYear(e.from)} – {monthYear(e.to)} · {plural(e.plays, 'play')}</div>
               <div className={styles.eraSong}>{e.topTrack.title} <span className={styles.dim}>· {e.topTrack.artist}</span></div>
             </div>
           ))}
-        </div>
+        </EraBands>
       </div>
     </>
   )
@@ -137,7 +139,7 @@ function ShareCard({ d, onDigAgain }: { d: LastfmShare; onDigAgain?: () => void 
         <div className={styles.cassetteRow}><span className="label">Songs rescued</span><strong>{d.rescued}</strong></div>
       </div>
       <div className={styles.actions}>
-        <ShareButton rows={[
+        <ShareButton path="lastfm" rows={[
           ...(d.gotAway ? [{ label: 'The one that got away', value: d.gotAway }] : []),
           ...(d.comeback ? [{ label: 'The comeback', value: d.comeback }] : []),
           ...(d.eras ? [{ label: 'Eras found', value: String(d.eras) }] : []),

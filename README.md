@@ -13,8 +13,29 @@ npm run build
 
 - [x] 1. Scaffold: Vite + React + TS, design tokens, fonts, Vercel config, Vitest
 - [x] 2. Story player: tap zones, progress bar, arrow keys, transitions, reduced motion
-- [ ] 3. Charts data
-- [ ] 4. Charts path
-- [ ] 5. Last.fm path
-- [ ] 6. Share + links
-- [ ] 7. Polish + launch
+- [~] 3. Charts data: UK done; IE, US, CA, AU need `npm run build:charts` (see below)
+- [x] 4. Charts path
+- [~] 5. Last.fm path: built and tested on fixtures; needs a Last.fm API key to try a real username
+- [~] 6. Share + links: PNG export, share sheet and copy links tested in Chromium; still to try on a real iPhone and Android phone
+- [x] 7. Polish + launch: Lighthouse mobile 100/100/100/100
+
+## Chart data
+
+```bash
+npm run build:charts            # all five countries
+npm run build:charts -- IE US   # just some
+```
+
+Pages are cached in `scripts/.cache/`, so re-runs are fast. Fix any wrong week in `scripts/corrections.json`:
+`[{ "country": "UK", "weekStart": "2007-05-20", "title": "Umbrella", "artist": "Rihanna featuring Jay-Z", "weeksAtNumber1": 10 }]`.
+
+## Last.fm
+
+Get a free API key at https://www.last.fm/api/account/create, then set `LASTFM_API_KEY` in Vercel
+(Project → Settings → Environment Variables). For local work, `vercel dev` serves `/api/lastfm`; with plain
+`npm run dev`, the username `demo` digs through a made-up history instead.
+
+## Analytics
+
+`/api/event` logs one line per event (`dig_started`, `card_reached`, `share_tapped`) to Vercel's function logs.
+No cookies, usernames or birth years are sent.

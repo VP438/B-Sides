@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ShareImage, type ShareRow } from './ShareImage'
 import { shareImage, type ShareResult } from './shareCard'
+import { track } from '../analytics'
 
 const MESSAGES: Partial<Record<ShareResult, string>> = {
   downloaded: 'Saved the image. Add it to your story from your photos.',
@@ -8,7 +9,7 @@ const MESSAGES: Partial<Record<ShareResult, string>> = {
 }
 
 /** "Share to story" button plus the off-screen image it exports. */
-export function ShareButton({ rows, onShared }: { rows: ShareRow[]; onShared?: (r: ShareResult) => void }) {
+export function ShareButton({ rows, path, onShared }: { rows: ShareRow[]; path: 'charts' | 'lastfm'; onShared?: (r: ShareResult) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ShareResult>()
@@ -20,6 +21,7 @@ export function ShareButton({ rows, onShared }: { rows: ShareRow[]; onShared?: (
         const r = await shareImage(ref.current)
         setBusy(false)
         setResult(r)
+        track('share_tapped', { path, result: r })
         onShared?.(r)
       }}>
         {busy ? 'Making your image…' : 'Share to story'}

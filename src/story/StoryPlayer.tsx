@@ -11,13 +11,17 @@ type Props = {
   cards: Card[]
   renderCard: (card: Card) => ReactNode
   onExit?: () => void
+  /** Called with each card the person reaches, including the first. */
+  onCardShown?: (card: Card, index: number) => void
 }
 
-export function StoryPlayer({ cards, renderCard, onExit }: Props) {
+export function StoryPlayer({ cards, renderCard, onExit, onCardShown }: Props) {
   const { index, direction, next, back } = useStory(cards.length, onExit)
   const reduceMotion = useReducedMotion()
   const card = cards[index]
   const colors = themeColors[card.theme]
+
+  useEffect(() => { onCardShown?.(card, index) }, [card, index, onCardShown])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

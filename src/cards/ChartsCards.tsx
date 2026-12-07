@@ -7,6 +7,8 @@ import type {
 import { copySongLinks } from '../share/links'
 import { ShareButton } from '../share/ShareButton'
 import { FitHeadline } from './FitHeadline'
+import { CountUp } from './CountUp'
+import { EraBands } from './EraBands'
 import styles from './Cards.module.css'
 
 const weeksLabel = (n: number) => `${n} ${n === 1 ? 'week' : 'weeks'} at number 1`
@@ -16,7 +18,7 @@ function WentThroughCard({ d }: { d: WentThroughData }) {
     <>
       <span className="label">We went through</span>
       <div className={styles.fill}>
-        <div className={styles.stat}>{d.weeks}</div>
+        <CountUp className={styles.stat} to={d.weeks} />
         <FitHeadline text={`weeks of ${COUNTRY_NAMES[d.country]} charts`} max={64} />
         <p className={styles.bodyLarge}>
           Every number 1 from when you were {d.fromAge} to {d.toAge}.
@@ -59,15 +61,15 @@ function ErasCard({ d }: { d: ErasData }) {
     <>
       <span className="label">Your soundtrack years</span>
       <div className={styles.fill}>
-        <div className={styles.eras}>
+        <EraBands>
           {d.eras.map((e) => (
-            <div key={e.fromAge} className={styles.era}>
+            <div key={e.fromAge}>
               <div className={styles.eraName}>{e.name}</div>
               <div className={styles.eraMeta}>Ages {e.fromAge}–{e.toAge} · {e.fromYear}–{e.toYear}</div>
               <div className={styles.eraSong}>{e.anthem.title} <span className={styles.dim}>· {e.anthem.artist}</span></div>
             </div>
           ))}
-        </div>
+        </EraBands>
       </div>
     </>
   )
@@ -116,7 +118,7 @@ function ChartsShareCard({ d, onLastfm }: { d: ChartsShareData; onLastfm?: () =>
         <div className={styles.cassetteRow}><span className="label">Songs rescued</span><strong>{d.rescued}</strong></div>
       </div>
       <div className={styles.actions}>
-        <ShareButton rows={[
+        <ShareButton path="charts" rows={[
           ...(d.summer ? [{ label: 'At 13', value: d.summer.title }] : []),
           ...(d.christmas ? [{ label: 'Christmas at 15', value: d.christmas.title }] : []),
           ...(d.era ? [{ label: 'My era', value: d.era }] : []),

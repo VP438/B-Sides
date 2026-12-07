@@ -1,19 +1,25 @@
-import { useCallback, useState } from 'react'
+import { lazy, Suspense, useCallback, useState, type ReactNode } from 'react'
 import { Home } from './app/Home'
 import { ChartsForm } from './app/ChartsForm'
 import { LastfmForm } from './app/LastfmForm'
-import { Digging } from './app/Digging'
-import { StoryPlayer } from './story/StoryPlayer'
-import { renderChartsCard } from './cards/ChartsCards'
-import { renderLastfmCard } from './cards/LastfmCards'
+import { track } from './analytics'
 import { chartsCards, type ChartsInput } from './insights/charts'
 import { lastfmCards, timeCapsule, type TimeCapsule } from './insights/lastfm'
 import { loadCountry, type ChartData } from './data/charts'
 import { digHistory, LastfmError, type Progress } from './data/lastfmClient'
 import type { Card } from './story/types'
 
+// Everything past the first screens (and the animation library they use) loads on demand.
+const StoryPlayer = lazy(() => import('./story/StoryPlayer').then((m) => ({ default: m.StoryPlayer })))
+const Digging = lazy(() => import('./app/Digging').then((m) => ({ default: m.Digging })))
+const About = lazy(() => import('./app/About').then((m) => ({ default: m.About })))
+const chartsRenderer = () => import('./cards/ChartsCards').then((m) => m.renderChartsCard)
+const lastfmRenderer = () => import('./cards/LastfmCards').then((m) => m.renderLastfmCard)
+type Render = (c: Card) => ReactNode
+
 type Screen =
   | { name: 'home' }
+  | { name: 'about' }
   | { name: 'charts-form' }
   | { name: 'lastfm-form' }
   | { name: 'digging'; user: string }
@@ -47,14 +53,19 @@ export default function App() {
   const [error, setError] = useState<string>()
   const [progress, setProgress] = useState<Progress>()
   const [capsule, setCapsule] = useState<TimeCapsule | null>()
+  const [render, setRender] = useState<{ fn: Render }>()
 
   const goHome = useCallback(() => { setError(undefined); setScreen({ name: 'home' }) }, [])
   const goChartsForm = useCallback(() => { setError(undefined); setScreen({ name: 'charts-form' }) }, [])
   const goLastfm = useCallback(() => { setError(undefined); setScreen({ name: 'lastfm-form' }) }, [])
   const backToLastfm = useCallback(() => setScreen({ name: 'lastfm-form' }), [])
+  const goAbout = useCallback(() => setScreen({ name: 'about' }), [])
+  const chartsShown = useCallback((c: Card, i: number) => track('card_reached', { path: 'charts', card: c.id, index: i }), [])
+  const lastfmShown = useCallback((c: Card, i: number) => track('card_reached', { path: 'lastfm', card: c.id, index: i }), [])
 
   const digCharts = async (input: ChartsInput) => {
     setChartsInput(input)
+    track('dig_started', { path: 'charts', country: input.country, moved: input.moved ? 1 : 0 })
     setBusy(true)
     setError(undefined)
     try {
@@ -62,6 +73,8 @@ export default function App() {
       const data: ChartData = {}
       await Promise.all(countries.map(async (c) => { data[c] = await loadCountry(c) }))
       const cards = chartsCards(data, input)
+      const renderChartsCard = await chartsRenderer()
+      setRender({ fn: (c) => renderChartsCard(c, { onLastfm: goLastfm }) })
       if (!cards.length) setError("We couldn't find enough chart data for those years. Try another year or country.")
       else setScreen({ name: 'charts-story', cards })
     } catch {
@@ -73,6 +86,7 @@ export default function App() {
 
   const digLastfm = async (user: string) => {
     setLastfmUser(user)
+    track('dig_started', { path: 'lastfm' })
     setError(undefined)
     setProgress(undefined)
     setCapsule(undefined)
@@ -80,6 +94,8 @@ export default function App() {
     try {
       const data = await dig(user, setProgress, (c) => setCapsule(timeCapsule(c) ?? null))
       const cards = lastfmCards(data, data.now)
+      const renderLastfmCard = await lastfmRenderer()
+      setRender({ fn: (c) => renderLastfmCard(c, { onDigAgain: goLastfm }) })
       if (!cards.length) {
         setError('There aren\'t enough scrobbles here yet: we need about six months of listening to dig through.')
         setScreen({ name: 'lastfm-form' })
@@ -92,9 +108,14 @@ export default function App() {
     }
   }
 
+  return <Suspense fallback={<div style={{ minHeight: '100%', background: 'var(--ink)' }} />}>{view()}</Suspense>
+
+  function view() {
   switch (screen.name) {
     case 'home':
-      return <Home onCharts={goChartsForm} onLastfm={goLastfm} />
+      return <Home onCharts={goChartsForm} onLastfm={goLastfm} onAbout={goAbout} />
+    case 'about':
+      return <About onBack={goHome} />
     case 'charts-form':
       return <ChartsForm initial={chartsInput} busy={busy} error={error} onBack={goHome} onSubmit={digCharts} />
     case 'lastfm-form':
@@ -102,8 +123,9 @@ export default function App() {
     case 'digging':
       return <Digging user={screen.user} progress={progress} capsule={capsule} />
     case 'charts-story':
-      return <StoryPlayer cards={screen.cards} onExit={goChartsForm} renderCard={(c) => renderChartsCard(c, { onLastfm: goLastfm })} />
+      return <StoryPlayer cards={screen.cards} onExit={goChartsForm} onCardShown={chartsShown} renderCard={render!.fn} />
     case 'lastfm-story':
-      return <StoryPlayer cards={screen.cards} onExit={backToLastfm} renderCard={(c) => renderLastfmCard(c, { onDigAgain: goLastfm })} />
+      return <StoryPlayer cards={screen.cards} onExit={backToLastfm} onCardShown={lastfmShown} renderCard={render!.fn} />
+  }
   }
 }
