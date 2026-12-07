@@ -1,0 +1,69 @@
+.stage {
+  min-height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background var(--dur-card) ease-out;
+}
+
+.card {
+  position: relative;
+  width: min(100vw, var(--card-w));
+  height: min(100dvh, var(--card-h));
+  overflow: hidden;
+  transition: background var(--dur-card) ease-out, color var(--dur-card) ease-out;
+}
+
+.progress {
+  position: absolute;
+  top: 18px;
+  left: var(--pad-x);
+  right: var(--pad-x);
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+
+.segment {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.25;
+  transition: opacity var(--dur-card) ease-out;
+}
+.segment[data-filled='true'] { opacity: 1; }
+
+.content {
+  position: absolute;
+  inset: 0;
+  padding: var(--pad-top) var(--pad-x) var(--pad-bottom);
+  display: flex;
+  flex-direction: column;
+}
+
+.visual { flex: 1; display: flex; flex-direction: column; }
+
+.tapZones {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  z-index: 1;
+}
+.tapZones button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+}
+.tapZones button:focus-visible { outline: 3px solid currentColor; outline-offset: -6px; }
+.tapZones button:disabled { cursor: default; }
+.tapBack { width: 30%; }
+.tapNext { width: 70%; }
+
+/* Buttons inside a card sit above the tap zones. */
+.visual :global(.btn) { position: relative; z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stage, .card, .segment { transition: none; }
+}

@@ -1,0 +1,21 @@
+:root {
+  --ink: #14110f;
+  --cream: #f3ede2;
+  --tangerine: #ff5a1f;
+  --lilac: #b9a7ff;
+  --cobalt: #2d3bff;
+  --sun: #ffd23f;
+  --muted: #5b544b;
+
+  --font-display: 'Anton', 'Impact', sans-serif;
+  --font-body: 'Space Grotesk', system-ui, sans-serif;
+
+  --card-w: 390px;
+  --card-h: 844px;
+  --pad-top: 64px;
+  --pad-x: 28px;
+  --pad-bottom: 40px;
+  --content-w: 334px;
+
+  --dur-card: 250ms;
+}
