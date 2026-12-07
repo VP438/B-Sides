@@ -83,7 +83,9 @@ export function parseChartPage(html: string, pageYear?: number): ChartRun[] {
   const entries: Week[] = []
   $('table.wikitable').each((_, table) => {
     const { header, rows } = tableToGrid($, table)
-    const dateCol = findCol(header, /week ending|issue date|chart date|^date|week of|week commencing|^week$/)
+    const dateCol = findCol(header, /week ending|issue date|chart date|^date|week of|week commencing|^week$|fortnight ending/)
+    // Some years (Ireland 1980) ran a fortnightly chart: each row then covers two weeks.
+    const rowWeeks = /fortnight/.test(header[dateCol] ?? '') ? 2 : 1
     const titleCol = findCol(header, /^single|^song|title/)
     const artistCol = findCol(header, /artist/)
     const weeksCol = findCol(header, /weeks/)
@@ -99,8 +101,10 @@ export function parseChartPage(html: string, pageYear?: number): ChartRun[] {
       const title = cleanTitle(r.cells[titleCol] ?? '')
       const artist = cleanArtist(r.cells[artistCol] ?? '')
       if (t === undefined || !title || !artist) continue
-      const weeks = weeksCol >= 0 ? parseInt(r.cells[weeksCol] ?? '', 10) : 1
-      entries.push({ weekStart: weekStartOf(t), title, artist, weeks: Number.isFinite(weeks) && weeks > 0 ? weeks : 1 })
+      const weeks = weeksCol >= 0 ? parseInt(r.cells[weeksCol] ?? '', 10) : rowWeeks
+      // A fortnight-ending date marks the end of two weeks: start one week earlier.
+      const start = rowWeeks === 2 && weeksCol < 0 ? t - 7 * DAY : t
+      entries.push({ weekStart: weekStartOf(start), title, artist, weeks: Number.isFinite(weeks) && weeks > 0 ? weeks : 1 })
     }
   })
   return collapse(entries)

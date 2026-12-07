@@ -31,14 +31,14 @@ function cached(title: string): string | null | undefined {
 }
 
 async function callApi(params: Record<string, string>): Promise<{ parse?: { text: string }; error?: { code: string; info: string } }> {
-  for (let attempt = 0; attempt < 8; attempt++) {
+  for (let attempt = 0; attempt < 30; attempt++) {
     const res = await fetch('https://en.wikipedia.org/w/api.php', {
       method: 'POST',
       headers: { 'User-Agent': UA, 'Api-User-Agent': UA, 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ format: 'json', formatversion: '2', ...params }),
     })
     if (res.status === 429 || res.status >= 500) {
-      const wait = Math.min(120_000, 5000 * 2 ** attempt)
+      const wait = Math.min(180_000, 10_000 * 2 ** attempt)
       console.warn(`  ${res.status}, waiting ${wait / 1000}s`)
       await sleep(wait)
       continue
